@@ -1,0 +1,186 @@
+{
+  "info": {
+    "name": "Haven Estate API",
+    "description": "Authentication, property, favorites, inquiry, and agent-management requests for the Haven Estate MERN project. Run Buyer Login or Agent Login first; the test script stores the JWT automatically.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000/api" },
+    { "key": "token", "value": "" },
+    { "key": "propertyId", "value": "" },
+    { "key": "propertySlug", "value": "" },
+    { "key": "inquiryId", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "API Health",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/health", "host": ["{{baseUrl}}"], "path": ["health"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register Buyer",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"New Buyer\",\n  \"email\": \"newbuyer@example.com\",\n  \"phone\": \"+91 90000 11111\",\n  \"password\": \"Password@123\",\n  \"role\": \"buyer\"\n}" },
+            "url": { "raw": "{{baseUrl}}/auth/register", "host": ["{{baseUrl}}"], "path": ["auth", "register"] }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["if (pm.response.code < 300) pm.collectionVariables.set('token', pm.response.json().token);"] } }]
+        },
+        {
+          "name": "Buyer Login",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"buyer@havenestate.com\",\n  \"password\": \"Buyer@123\"\n}" },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["if (pm.response.code === 200) pm.collectionVariables.set('token', pm.response.json().token);"] } }]
+        },
+        {
+          "name": "Agent Login",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"agent@havenestate.com\",\n  \"password\": \"Agent@123\"\n}" },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["if (pm.response.code === 200) pm.collectionVariables.set('token', pm.response.json().token);"] } }]
+        },
+        {
+          "name": "My Profile",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/auth/me", "host": ["{{baseUrl}}"], "path": ["auth", "me"] } }
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Demo Buyer\",\n  \"phone\": \"+91 90000 00000\",\n  \"bio\": \"Searching for a family home in Ahmedabad.\"\n}" },
+            "url": { "raw": "{{baseUrl}}/auth/profile", "host": ["{{baseUrl}}"], "path": ["auth", "profile"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Properties",
+      "item": [
+        {
+          "name": "Search Properties",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/properties?city=Ahmedabad&propertyType=apartment&minPrice=5000000&maxPrice=25000000&bedrooms=2&page=1&limit=9&sort=price_asc",
+              "host": ["{{baseUrl}}"],
+              "path": ["properties"],
+              "query": [
+                { "key": "city", "value": "Ahmedabad" },
+                { "key": "propertyType", "value": "apartment" },
+                { "key": "minPrice", "value": "5000000" },
+                { "key": "maxPrice", "value": "25000000" },
+                { "key": "bedrooms", "value": "2" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "9" },
+                { "key": "sort", "value": "price_asc" }
+              ]
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["const body = pm.response.json();", "if (body.properties && body.properties[0]) {", "  pm.collectionVariables.set('propertyId', body.properties[0]._id);", "  pm.collectionVariables.set('propertySlug', body.properties[0].slug);", "}"] } }]
+        },
+        {
+          "name": "Property Details",
+          "request": { "auth": { "type": "noauth" }, "method": "GET", "url": { "raw": "{{baseUrl}}/properties/{{propertySlug}}", "host": ["{{baseUrl}}"], "path": ["properties", "{{propertySlug}}"] } }
+        },
+        {
+          "name": "Agent Properties",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/properties/agent/mine", "host": ["{{baseUrl}}"], "path": ["properties", "agent", "mine"] } },
+          "event": [{ "listen": "test", "script": { "exec": ["const body = pm.response.json();", "if (body.properties && body.properties[0]) pm.collectionVariables.set('propertyId', body.properties[0]._id);"] } }]
+        },
+        {
+          "name": "Create Property (Agent)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Garden View Three Bedroom Apartment\",\n  \"description\": \"A bright, thoughtfully planned apartment with open views, useful amenities, and excellent access to daily conveniences.\",\n  \"price\": 12500000,\n  \"listingType\": \"sale\",\n  \"propertyType\": \"apartment\",\n  \"location\": {\n    \"address\": \"Bodakdev Main Road\",\n    \"city\": \"Ahmedabad\",\n    \"state\": \"Gujarat\",\n    \"postalCode\": \"380054\",\n    \"coordinates\": [72.509, 23.043]\n  },\n  \"bedrooms\": 3,\n  \"bathrooms\": 3,\n  \"area\": 2100,\n  \"furnished\": \"semi-furnished\",\n  \"possessionStatus\": \"ready-to-move\",\n  \"amenities\": [\"Gym\", \"Security\", \"Covered parking\"],\n  \"nearbyPlaces\": [\"School – 5 min\", \"Hospital – 8 min\"]\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/properties", "host": ["{{baseUrl}}"], "path": ["properties"] }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["if (pm.response.code === 201) pm.collectionVariables.set('propertyId', pm.response.json().property._id);"] } }]
+        },
+        {
+          "name": "Update Property (Agent)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"price\": 12900000,\n  \"featured\": true\n}" },
+            "url": { "raw": "{{baseUrl}}/properties/{{propertyId}}", "host": ["{{baseUrl}}"], "path": ["properties", "{{propertyId}}"] }
+          }
+        },
+        {
+          "name": "Upload Property Images (Agent)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": { "mode": "formdata", "formdata": [{ "key": "images", "type": "file", "src": [] }] },
+            "url": { "raw": "{{baseUrl}}/properties/{{propertyId}}/images", "host": ["{{baseUrl}}"], "path": ["properties", "{{propertyId}}", "images"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Favorites",
+      "item": [
+        { "name": "My Favorites", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/favorites", "host": ["{{baseUrl}}"], "path": ["favorites"] } } },
+        { "name": "Save Favorite", "request": { "method": "POST", "url": { "raw": "{{baseUrl}}/favorites/{{propertyId}}", "host": ["{{baseUrl}}"], "path": ["favorites", "{{propertyId}}"] } } },
+        { "name": "Remove Favorite", "request": { "method": "DELETE", "url": { "raw": "{{baseUrl}}/favorites/{{propertyId}}", "host": ["{{baseUrl}}"], "path": ["favorites", "{{propertyId}}"] } } }
+      ]
+    },
+    {
+      "name": "Inquiries",
+      "item": [
+        {
+          "name": "Send Inquiry",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"propertyId\": \"{{propertyId}}\",\n  \"name\": \"Demo Buyer\",\n  \"email\": \"buyer@havenestate.com\",\n  \"phone\": \"+91 90000 00000\",\n  \"preferredVisitDate\": \"2026-08-01\",\n  \"message\": \"I would like to visit this property on the selected date. Please confirm a morning time.\"\n}" },
+            "url": { "raw": "{{baseUrl}}/inquiries", "host": ["{{baseUrl}}"], "path": ["inquiries"] }
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["if (pm.response.code === 201) pm.collectionVariables.set('inquiryId', pm.response.json().inquiry._id);"] } }]
+        },
+        { "name": "Agent Inquiries", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/inquiries/agent", "host": ["{{baseUrl}}"], "path": ["inquiries", "agent"] } } },
+        {
+          "name": "Update Inquiry Status",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"visit-scheduled\"\n}" },
+            "url": { "raw": "{{baseUrl}}/inquiries/{{inquiryId}}/status", "host": ["{{baseUrl}}"], "path": ["inquiries", "{{inquiryId}}", "status"] }
+          }
+        }
+      ]
+    }
+  ]
+}
